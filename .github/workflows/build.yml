@@ -1,0 +1,21 @@
+name: Build iOS IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: xcodebuild -project VisionOCR.xcodeproj -scheme VisionOCR -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedData build CODE_SIGNING_ALLOWED=NO build
+      - run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/VisionOCR.app Payload/
+          zip -qry VisionOCR.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VisionOCR-unsigned
+          path: VisionOCR.ipa
