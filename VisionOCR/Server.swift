@@ -72,12 +72,17 @@ final class OCRServer: NSObject, ObservableObject {
             for line in lines.dropFirst() { guard let i = line.firstIndex(of: ":") else { fail(400,"Invalid header"); return }; let key = line[..<i].lowercased(); if fields[key] != nil { fail(400,"Duplicate header"); return }; fields[key] = line[line.index(after:i)...].trimmingCharacters(in:.whitespaces) }
             guard fields["transfer-encoding"] == nil, let length = Int(fields["content-length"] ?? "0"), length >= 0 else { fail(400,"Content-Length required; chunked unsupported"); return }
             guard length <= 20*1024*1024 else { fail(413,"Image too large"); return }
-            let method = String(first[0]), path = String(first[1]).components(separatedBy:"?")[0]
+            let method = String(first[0])
+            guard let target = URLComponents(string: String(first[1])) else { fail(400,"Invalid URL"); return }
+            let path = target.path
             if method == "GET" {
                 switch path {
                 case "/": self.reply(c,id,200,"text/html; charset=utf-8",Data(WebPage.html.utf8))
                 case "/status": self.json(c,id,200,["ok":true,"count":self.count,"running":self.ready])
-                case "/version": self.json(c,id,200,["ok":true,"version":"1.0.0"])
+                case "/languages":
+                    do { self.json(c,id,200,["ok":true,"languages":try Engine.supportedLanguages(),"default":Engine.defaults,"auto":true,"revision":3]) }
+                    catch { fail(422,error.localizedDescription) }
+                case "/version": self.json(c,id,200,["ok":true,"version":"1.0.1"])
                 default: fail(404,"Not found")
                 }; return
             }
@@ -85,9 +90,26 @@ final class OCRServer: NSObject, ObservableObject {
             guard length > 0, let type = fields["content-type"], type.hasPrefix("image/") || type == "application/octet-stream" else { fail(415,"Send raw image bytes"); return }
             guard data.count-split.upperBound >= length else { if done || error != nil { fail(400,"Incomplete body") } else { self.receive(c,id,data) }; return }
             let body = Data(data[split.upperBound..<(split.upperBound+length)])
+            let params = (target.queryItems ?? []).filter { $0.name == "lang" }
+            guard params.count <= 1 else { fail(400,"Duplicate lang parameter"); return }
+            let raw = params.first?.value ?? (params.isEmpty ? Engine.defaults.joined(separator: ",") : "")
+            let auto = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "auto"
+            var languages = [String]()
+            do {
+                let supported = try Engine.supportedLanguages()
+                let requested = auto ? supported : raw.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                for lang in requested {
+                    guard let canonical = supported.first(where: { $0.caseInsensitiveCompare(lang) == .orderedSame }) else {
+                        self.json(c,id,400,["ok":false,"error":"Unsupported language: \(lang)","languages":supported]); return
+                    }
+                    if !languages.contains(canonical) { languages.append(canonical) }
+                }
+                guard !languages.isEmpty else { fail(400,"No recognition languages"); return }
+            } catch { fail(422,error.localizedDescription); return }
+            let selectedLanguages = languages
             self.count += 1
             self.worker.async { [weak self] in
-                let result = autoreleasepool { Engine.run(body) }
+                let result = autoreleasepool { Engine.run(body, languages: selectedLanguages, auto: auto) }
                 DispatchQueue.main.async { self?.json(c,id,(result["ok"] as? Bool == true) ? 200 : 422,result) }
             }
         }

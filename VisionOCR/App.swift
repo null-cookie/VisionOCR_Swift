@@ -46,7 +46,7 @@ struct ContentView: View {
                 else if let n = UInt16(port), valid { server.start(n) }
             }.buttonStyle(.borderedProminent).tint(server.active ? .red : .blue).disabled(!server.active && !valid)
             Text("Keep this app open for continuous service.").font(.footnote).foregroundStyle(.secondary)
-            Text("v1.0.0").font(.caption2).foregroundStyle(.secondary)
+            Text("v1.0.1").font(.caption2).foregroundStyle(.secondary)
         }.padding(32).onChange(of: phase) { value in
             if value == .active { server.refreshURL() }
         }

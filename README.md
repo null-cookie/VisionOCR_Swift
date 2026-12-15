@@ -1,4 +1,4 @@
-# Vision OCR 1.0.0
+# Vision OCR 1.0.1
 
 Non-jailbroken iOS 16+ SwiftUI OCR server. Default port 53721. Start resets count; Stop cancels connections and resets count. The displayed URL is the web UI; append /ocr for the API. Keep the app foregrounded; auto-lock is disabled while running. iOS does not guarantee background HTTP service. No artificial location keepalive or location collection is included.
 
@@ -16,3 +16,6 @@ print(r.json())
 ```
 
 GET /status, GET /version. OCR items retain text, confidence, x/y center and left/top/right/bottom in oriented image pixels. Korean and English, accurate revision 3, CPU then automatic fallback. Jailbreak-specific pixel-buffer/padding diagnostics are not replicated. Count includes accepted image requests even if recognition fails. Build and device testing must be performed on GitHub/macOS and iPhone; Linux syntax checking is not an iOS build.
+
+## Language selection (1.0.1)
+GET /languages returns device-supported languages for accurate revision 3. POST /ocr defaults to ko-KR,en-US; use ?lang=ja-JP or ?lang=ko-KR,en-US for explicit ordered languages, or ?lang=auto for automatic detection with all supported languages as candidates. Unsupported codes return HTTP 400. The languages field lists configured candidates, not detected languages. The web UI fetches supported languages and supports multiple selection. Language correction remains disabled as in 1.0.0.
