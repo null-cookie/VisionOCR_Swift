@@ -82,7 +82,7 @@ final class OCRServer: NSObject, ObservableObject {
                 case "/languages":
                     do { self.json(c,id,200,["ok":true,"languages":try Engine.supportedLanguages(),"default":Engine.defaults,"auto":true,"revision":3]) }
                     catch { fail(422,error.localizedDescription) }
-                case "/version": self.json(c,id,200,["ok":true,"version":"1.0.1"])
+                case "/version": self.json(c,id,200,["ok":true,"version":"1.0.2"])
                 default: fail(404,"Not found")
                 }; return
             }

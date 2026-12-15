@@ -13,7 +13,7 @@ enum Engine {
     }
     static func run(_ data: Data, languages: [String] = defaults, auto: Bool = false) -> [String: Any] {
         let start = Date()
-        func fail(_ s: String) -> [String: Any] { ["ok": false, "version": "1.0.1", "error": s] }
+        func fail(_ s: String) -> [String: Any] { ["ok": false, "version": "1.0.2", "error": s] }
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int,
@@ -44,9 +44,9 @@ enum Engine {
                     return y == z ? (a["x"] as! Double) < (b["x"] as! Double) : y < z
                 }
                 attempts.append(["mode": cpu ? "cgimage_cpu" : "cgimage_auto", "ok": true])
-                return ["ok": true, "version": "1.0.1", "width": width, "height": height, "items": items, "languages": request.recognitionLanguages, "auto": auto, "revision": request.revision, "transport": "http", "attempts": attempts, "timing": ["total": Date().timeIntervalSince(start)]]
+                return ["ok": true, "version": "1.0.2", "width": width, "height": height, "items": items, "languages": request.recognitionLanguages, "auto": auto, "revision": request.revision, "transport": "http", "attempts": attempts, "timing": ["total": Date().timeIntervalSince(start)]]
             } catch { attempts.append(["ok": false, "cpu_only": cpu, "error": error.localizedDescription]) }
         }
-        return ["ok": false, "version": "1.0.1", "error": "Vision OCR failed", "attempts": attempts]
+        return ["ok": false, "version": "1.0.2", "error": "Vision OCR failed", "attempts": attempts]
     }
 }

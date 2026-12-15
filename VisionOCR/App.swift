@@ -26,10 +26,16 @@ func wifiIP() -> String? {
 struct ContentView: View {
     @AppStorage("port") private var port = "53721"
     @StateObject private var server = OCRServer()
+    @StateObject private var keeper = BackgroundKeeper()
+    @AppStorage("backgroundLocation") private var backgroundLocation = false
+    @AppStorage("backgroundSilentAudio") private var backgroundSilentAudio = false
+    private func syncBackground() {
+        keeper.configure(location: server.ready && backgroundLocation, audio: server.ready && backgroundSilentAudio)
+    }
     @Environment(\.scenePhase) private var phase
     var valid: Bool { Int(port).map { (10000...65535).contains($0) } ?? false }
     var body: some View {
-        VStack(spacing: 24) {
+        ScrollView { VStack(spacing: 16) {
             Text("Vision OCR").font(.largeTitle.bold())
             Text(server.status).foregroundStyle(server.ready ? .green : .secondary)
             VStack(spacing: 4) {
@@ -45,9 +51,19 @@ struct ContentView: View {
                 if server.active { server.stop() }
                 else if let n = UInt16(port), valid { server.start(n) }
             }.buttonStyle(.borderedProminent).tint(server.active ? .red : .blue).disabled(!server.active && !valid)
-            Text("Keep this app open for continuous service.").font(.footnote).foregroundStyle(.secondary)
-            Text("v1.0.1").font(.caption2).foregroundStyle(.secondary)
-        }.padding(32).onChange(of: phase) { value in
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Location service", isOn: $backgroundLocation)
+                Text(keeper.locationStatus).font(.caption).foregroundStyle(.secondary)
+                Toggle("Silent audio", isOn: $backgroundSilentAudio)
+                Text(keeper.audioStatus).font(.caption).foregroundStyle(.secondary)
+            }
+            Text("Background execution is not guaranteed by iOS.").font(.footnote).foregroundStyle(.secondary)
+            Text("v1.0.2").font(.caption2).foregroundStyle(.secondary)
+        }.padding(24) }
+        .onChange(of: server.ready) { _ in syncBackground() }
+        .onChange(of: backgroundLocation) { _ in syncBackground() }
+        .onChange(of: backgroundSilentAudio) { _ in syncBackground() }
+        .onChange(of: phase) { value in
             if value == .active { server.refreshURL() }
         }
     }
